@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Matrícula Sin Cruces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for students, clear and friendly
+   IDEA the university's own enrolment screen: red band, condensed caps-free headings
+   PICTURE the weekly timetable, drawn live as sections are chosen
+   COLOUR university red band, white/near-black ground, amber and red alerts, green for ok
+   TYPE Barlow Condensed headings + Barlow text
+   LAYOUT red header; malla strip; then courses (left) and timetable + alerts (right); stacks on phone */
+:root{color-scheme:light;--red:#E1251B;--dred:#9E1710;--bg:#ffffff;--card:#ffffff;--ink:#1b1b1b;--mute:#5c5c5c;--line:#f0c9c6;--warn:#ffffff;--warnI:#9E1710;--bad:#fdeceb;--badI:#9E1710;--ok:#fff6f5;--okI:#9E1710;--blue:#9E1710}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;letter-spacing:-.01em}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--red);color:#fff;padding:20px max(5vw,16px) 22px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:14px;align-items:center}
+.brand img{width:52px;height:52px}
+.top h1{font-size:clamp(30px,4vw,44px)}
+.top p{margin:2px 0 0;font-size:15px;opacity:.95}
+.tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:8px 12px;font-size:14px;max-width:360px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(2vw,16px) 40px;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.head h2{font-size:26px}
+.mute{color:var(--mute);font-size:14px}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+label.chk input{width:20px;height:20px;accent-color:var(--red)}
+.scroll{overflow-x:auto}
+.malla{display:grid;grid-template-columns:repeat(10,minmax(150px,1fr));gap:10px;min-width:1560px}
+.cyc h3{font-size:18px;margin-bottom:6px}
+.cyc .c{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;line-height:1.3;min-height:44px}
+.c.ap{background:#fbe1df;border-color:#fbe1df;color:#9E1710}
+.c.av{border-color:var(--red);border-width:2px;font-weight:600}
+.c.lock{opacity:.55}
+.c.na{border-style:dashed;cursor:default}
+.c small{display:block;color:inherit;opacity:.8}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.legend .l1::before{background:#fbe1df;border-color:#fbe1df}.legend .l2::before{border:2px solid var(--red)}.legend .l3::before{opacity:.5}
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.course{border-top:1px solid var(--line);padding:12px 0}
+.course:first-of-type{border-top:0}
+.course h3{font-size:19px}
+.secs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sec{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;flex-wrap:wrap}
+.sec.on{border:2px solid var(--red);background:color-mix(in srgb,var(--red) 7%,var(--card))}
+.sec b{white-space:nowrap}
+.btn{min-height:40px;border-radius:8px;padding:6px 12px;border:1px solid var(--red);background:var(--card);color:var(--red);font-weight:600;font-size:14px}
+.btn.solid{background:var(--red);color:#fff}
+.btn.ghost{border-color:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.full{color:var(--dred);font-weight:700;white-space:nowrap}
+.tt{position:relative;display:grid;grid-template-columns:44px repeat(6,minmax(90px,1fr));min-width:600px}
+.tt .dh{font-weight:600;font-size:14px;text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tt .hr{font-size:12px;color:var(--mute);text-align:right;padding-right:6px;height:34px;transform:translateY(-7px)}
+.tt .cell{border-left:1px solid var(--line);border-top:1px dashed var(--line);height:34px}
+.blk{position:absolute;border-radius:6px;padding:3px 6px;font-size:12px;line-height:1.2;overflow:hidden;background:#fde3e1;border-left:4px solid var(--red)}
+.blk.x{background:repeating-linear-gradient(45deg,#fff 0 6px,#f8c5c1 6px 12px);border-left-color:var(--dred);outline:2px solid var(--dred);font-weight:600}
+.alerts{display:flex;flex-direction:column;gap:10px}
+.al{border-radius:10px;padding:12px 14px;font-size:14px;display:flex;flex-direction:column;gap:8px}
+.al.w{background:#fff;color:var(--dred);border:2px dashed var(--red)}.al.b{background:#fdeceb;color:var(--dred);border:2px solid var(--red);border-left-width:8px}.al.g{background:#fff6f5;color:var(--dred);border:1px solid #f0c9c6}
+.al strong{font-size:15px}
+.sum{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline}
+.big{font-family:"Barlow Condensed",sans-serif;font-size:40px;font-weight:700;line-height:1}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+footer{background:var(--red);color:#fff;padding:22px max(5vw,16px);display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center}
+footer h2{font-size:26px}
+footer p{margin:0;font-size:15px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.blk{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div>
+      <h1>Matrícula Sin Cruces</h1>
+      <p>Simulador de pre-matrícula con alertas tempranas · Malla de Ingeniería Civil</p>
+    </div>
+  </div>
+  <div class="tag">Prototipo académico de estudiantes del curso Aprendizaje Estratégico y Liderazgo. No es un sistema oficial de ninguna universidad: secciones, horarios y vacantes son simulados.</div>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head">
+      <h2>1. Tu avance en la malla</h2>
+      <div class="ctl">
+        <label for="ciclo" class="mute">Ciclo al que te matriculas</label>
+        <select id="ciclo"></select>
+        <label class="chk"><input type="checkbox" id="ing5"> Inglés 5 aprobado</label>
+        <label class="chk"><input type="checkbox" id="prac"> Práctica preprofesional</label>
+      </div>
+    </div>
+    <p class="mute" style="margin:0 0 10px">Toca un curso para marcarlo como aprobado o no. Los cursos con borde rojo cumplen sus requisitos y puedes matricularlos.</p>
+    <div class="scroll"><div class="malla" id="malla"></div></div>
+    <div class="legend"><span class="l1">Aprobado</span><span class="l2">Disponible para matrícula</span><span class="l3">Falta un requisito</span><span>Borde punteado: ciclo 2 incompleto en la malla recibida</span></div>
+  </section>
+
+  <div class="main">
+    <section class="card">
+      <div class="head"><h2>2. Elige tus secciones</h2><span class="mute" id="nDisp"></span></div>
+      <div id="courses"></div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <section class="card">
+        <div class="head">
+          <h2>3. Tu horario</h2>
+          <div class="sum"><span><span class="big" id="cred">0</span> créditos</span><span class="mute" id="nSel"></span></div>
+        </div>
+        <div class="scroll"><div class="tt" id="tt"></div></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Alertas antes de confirmar</h2><button class="btn solid" id="conf">Confirmar matrícula</button></div>
+        <div class="alerts" id="alerts"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="head"><h2>Lo que ve la dirección de carrera</h2><span class="mute">Registro de demanda no atendida · cifras simuladas</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Curso</th><th class="n">Secciones</th><th class="n">Sin vacante</th><th>Sugerencia</th></tr></thead>
+      <tbody id="dem"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<footer>
+  <div><h2>Hecho por 5 Ositos</h2><p>Anthony Guevara · Camila Cuellar · Maria Ramos · Luciana Tejada · Fabrizio Vallejos</p></div>
+  <p>Proyecto «Cruces de horario» · Aprendizaje Estratégico y Liderazgo (AHU0712) · ODS 4</p>
+</footer>
+
+<script>
+{
+const M=[
+['1ACI0780','Introducción a la Ingeniería Civil',3,3,1,[]],['1AHU0705','Crítica y Comunicación',3,3,1,[]],['1AHU0706','Sistemas y Sociedad',3,3,1,[]],['1AHU0712','Aprendizaje Estratégico y Liderazgo',3,3,1,[]],['1AHU0713','Pensamiento Crítico Aplicado',3,3,1,[]],['1AMA0712','Matemática Básica',6,6,1,[]],
+['1AMA0758','Cálculo I',0,0,2,[]],['1ACI0755','Dibujo Asistido por el Computador',0,0,2,[]],['1AMA0722','Química',0,0,2,[]],
+['1ACI0756','Materiales de Construcción',3,3,3,['1AMA0712','1ACI0780','1AMA0722']],['1ACI0759','Topografía',3,6,3,['1AMA0712','1ACI0755']],['1AMA0706','Cálculo II',6,6,3,['1AMA0758']],['1AMA0716','Estadística',4,4,3,['1AMA0758']],['1AMA0723','Física I',4,5,3,[]],
+['1ACI0754','Estática',4,5,4,['1AMA0723']],['1ACI0760','Tecnología del Concreto',4,4,4,['1ACI0756']],['1AMA0707','Ecuaciones Diferenciales y Álgebra Lineal',6,6,4,['1AMA0706']],['1AMA0720','Física II',6,7,4,['1AMA0723']],
+['1ACI0757','Mecánica de Materiales',5,6,5,['1AMA0706','1ACI0754']],['1ACI0761','Dinámica',5,5,5,['1ACI0754','1AMA0706']],['1ACI0762','Ingeniería de Carreteras',3,4,5,['1AMA0706','1ACI0759']],['1ACI0763','Construcción I',4,4,5,['1AMA0716','1ACI0760']],['1ACI0764','Mecánica de Suelos',5,5,5,['1ACI0754','1AMA0706']],
+['1ACI0765','Mecánica de Fluidos',5,5,6,['1AMA0707','1ACI0761']],['1ACI0766','Modelación de Edificaciones',2,4,6,['1ACI0763']],['1ACI0777','Análisis Estructural',4,5,6,['1ACI0757']],['1ACI0778','Ingeniería de Cimentaciones',5,5,6,['1ACI0764']],['1ACI0779','Análisis Numérico para Ingenieros Civiles',4,4,6,['1ACI0761','1AMA0707']],
+['1ACI0767','Comportamiento y Diseño en Concreto',5,5,7,['1ACI0777']],['1ACI0768','Construcción II',4,4,7,['1ACI0766']],['1ACI0769','Costos y Presupuestos',3,3,7,['1ACI0763']],['1ACI0770','Ingeniería de Tránsito',3,3,7,['1ACI0764','1ACI0762']],['1ACI0771','Hidráulica de Canales',4,5,7,['1ACI0765']],
+['1ACI0772','Taller de Tesis',3,3,8,['1ACI0777','ING5']],['1ACI0773','Planificación y Control de Obras',3,4,8,['1ACI0769']],['1AIN0466','Seminario de Investigación Académica II (Ing)',3,3,8,['1ACI0777','ING5']],
+['1ACI0774','Ingeniería Sismo-Resistente',5,6,9,['1ACI0777']],['1ACI0776','Productividad en Obras',3,3,9,['1ACI0769']],['1ACI0781','Gerencia de Proyectos de Construcción',4,4,9,['1ACI0769']],['1ACI0782','Trabajo de Investigación I',5,5,9,['1ACI0772','1AIN0466','PRAC']],
+['1ACI0783','CTI Trabajo de Investigación II',5,5,10,['1ACI0782']]
+].map(([cod,name,cr,h,cy,req])=>({cod,name,cr,h,cy,req}));
+const byCod=Object.fromEntries(M.map(c=>[c.cod,c]));
+const DAYS=['Lun','Mar','Mié','Jue','Vie','Sáb'],H0=7,H1=22;
+const SEDES=['San Isidro','San Isidro','San Isidro','Monterrico','Villa','San Miguel'];
+let seed=20271;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const STARTS=[7,9,11,14,16,18,20];
+const SEC={};
+for(const c of M){if(c.cy===2)continue;const n=c.cy<=2?3:1+Math.floor(rnd()*3);const arr=[];
+  for(let k=0;k<n;k++){let left=c.h;const used=new Set();const ses=[];const sede=pick(SEDES);
+    while(left>0){const d=Math.floor(rnd()*6);if(used.has(d)&&used.size<6)continue;used.add(d);const len=Math.min(left,left>=4?(rnd()<.5?2:3):left);let s=pick(STARTS);if(s+len>H1)s=H1-len;ses.push({d,s,e:s+len,sede});left-=len}
+    const cap=40,vac=rnd()<.22?0:Math.floor(3+rnd()*30);
+    arr.push({id:c.cod.slice(-4)+String.fromCharCode(65+k),ses,vac,cap,sede})}
+  if(arr.length===1&&rnd()<.5)arr[0].vac=0;
+  SEC[c.cod]=arr}
+SEC['1ACI0769'][1].ses=[{d:1,s:10,e:13,sede:'San Isidro'}];SEC['1ACI0769'][1].sede='San Isidro';
+const BASE={};for(const c of M)BASE[c.cod]=Math.floor(rnd()*14);
+const st={ap:new Set(),sel:{},interest:new Set(),ing5:false,prac:false,confirmed:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const hh=x=>String(x).padStart(2,'0')+':00';
+const sesTxt=ss=>ss.map(x=>`${DAYS[x.d]} ${hh(x.s)}–${hh(x.e)}`).join(' · ');
+function setCycle(n){st.ap=new Set(M.filter(c=>c.cy<n).map(c=>c.cod));st.ing5=n>=8;st.prac=n>=9;st.sel={};st.interest.clear();st.confirmed=false;$('ing5').checked=st.ing5;$('prac').checked=st.prac;render()}
+const okReq=r=>r==='ING5'?st.ing5:r==='PRAC'?st.prac:st.ap.has(r);
+const avail=c=>c.cy!==2&&!st.ap.has(c.cod)&&c.req.every(okReq);
+function overlaps(a,b){return a.d===b.d&&a.s<b.e&&b.s<a.e}
+function chosen(){return Object.entries(st.sel).map(([cod,id])=>({c:byCod[cod],sec:SEC[cod].find(s=>s.id===id)})).filter(x=>x.c&&x.sec)}
+function conflictsOf(sec,except){const out=[];for(const o of chosen()){if(o.c.cod===except)continue;for(const a of sec.ses)for(const b of o.sec.ses)if(overlaps(a,b))out.push(o.c.name)}return [...new Set(out)]}
+function renderMalla(){let h='';for(let cy=1;cy<=10;cy++){h+=`<div class="cyc"><h3>Ciclo ${cy}</h3>`;
+  for(const c of M.filter(x=>x.cy===cy)){const ap=st.ap.has(c.cod),av=avail(c);const cls=c.cy===2?'na'+(ap?' ap':''):ap?'ap':av?'av':'lock';
+    h+=`<button class="c ${cls}" data-cod="${c.cod}" aria-pressed="${ap}">${esc(c.name)}<small>${c.cy===2?'sin datos de créditos':c.cr+' créditos'}${ap?' · aprobado':''}</small></button>`}
+  h+='</div>'}$('malla').innerHTML=h}
+function renderCourses(){const list=M.filter(avail);$('nDisp').textContent=list.length+' cursos disponibles';
+  if(!list.length){$('courses').innerHTML='<p class="mute">No hay cursos disponibles con tu avance actual.</p>';return}
+  $('courses').innerHTML=list.map(c=>{const secs=SEC[c.cod];const anyFree=secs.some(s=>s.vac>0);
+    return `<div class="course"><h3>${esc(c.name)}</h3><div class="mute">${c.cod} · ${c.cr} créditos · ${secs.length} ${secs.length===1?'sección':'secciones'}</div><div class="secs">${secs.map(s=>{const on=st.sel[c.cod]===s.id;
+      return `<div class="sec${on?' on':''}"><span><b>${s.id}</b> · ${sesTxt(s.ses)}<br><span class="mute">${s.sede} · ${s.vac>0?s.vac+' vacantes':''}</span>${s.vac>0?'':'<span class="full">Sin vacantes</span>'}</span>${s.vac>0?`<button class="btn${on?' solid':''}" data-cod="${c.cod}" data-sec="${s.id}">${on?'Quitar':'Elegir'}</button>`:''}</div>`}).join('')}</div>${anyFree?'':`<div style="margin-top:8px"><button class="btn ghost" data-int="${c.cod}" ${st.interest.has(c.cod)?'disabled':''}>${st.interest.has(c.cod)?'Interés registrado':'Registrar interés'}</button></div>`}</div>`}).join('')}
+function renderTT(){const ch=chosen();let h='<div></div>'+DAYS.map(d=>`<div class="dh">${d}</div>`).join('');
+  for(let t=H0;t<H1;t++){h+=`<div class="hr">${t}:00</div>`+DAYS.map(()=>'<div class="cell"></div>').join('')}
+  $('tt').innerHTML=h;const tt=$('tt');const headH=tt.querySelector('.dh').offsetHeight,rowH=34,colW=(tt.clientWidth-44)/6;
+  ch.forEach(({c,sec},ci)=>{for(const x of sec.ses){const bad=ch.some(o=>o.c!==c&&o.sec.ses.some(y=>overlaps(x,y)));const el=document.createElement('div');el.className='blk'+(bad?' x':'');
+    el.style.left=(44+x.d*colW+2)+'px';el.style.width=(colW-4)+'px';el.style.top=(headH+(x.s-H0)*rowH+1)+'px';el.style.height=((x.e-x.s)*rowH-2)+'px';
+    if(bad){el.style.width=(colW/2-3)+'px';el.style.left=(44+x.d*colW+2+(ci%2)*colW/2)+'px'}el.textContent=`${c.name} · ${sec.id} · ${x.sede}`;tt.appendChild(el)}});
+  const cr=ch.reduce((a,o)=>a+o.c.cr,0);$('cred').textContent=cr;$('nSel').textContent=ch.length+(ch.length===1?' curso':' cursos')}
+function renderAlerts(){const ch=chosen();const out=[];
+  for(const {c,sec} of ch){const cf=conflictsOf(sec,c.cod);if(cf.length){const alt=SEC[c.cod].find(s=>s.id!==sec.id&&s.vac>0&&!conflictsOf(s,c.cod).length);
+    out.push(`<div class="al b"><strong>Cruce de horario</strong><span>${esc(c.name)} (${sec.id}) se cruza con ${esc(cf.join(', '))}.</span>${alt?`<button class="btn" data-cod="${c.cod}" data-sec="${alt.id}" data-swap="1">Cambiar a ${alt.id} · ${sesTxt(alt.ses)}</button>`:'<span>No hay otra sección sin cruce. Registra tu interés para que la dirección lo sepa.</span>'}</div>`)}}
+  const sedes=[...new Set(ch.flatMap(o=>o.sec.ses.map(s=>s.sede)))];
+  if(sedes.length>=3)out.push(`<div class="al w"><strong>Tu horario usa ${sedes.length} sedes</strong><span>${esc(sedes.join(', '))}. Revisa si puedes asistir a todas antes de confirmar.</span></div>`);
+  else if(sedes.length===2)out.push(`<div class="al w"><strong>Horario multicampus</strong><span>Tienes clases en ${esc(sedes.join(' y '))}.</span></div>`);
+  const all=ch.flatMap(o=>o.sec.ses.map(s=>({...s,n:o.c.name}))).sort((a,b)=>a.d-b.d||a.s-b.s);
+  for(let i=1;i<all.length;i++){const a=all[i-1],b=all[i];if(a.d===b.d&&a.sede!==b.sede&&b.s-a.e<1&&b.s>=a.e)out.push(`<div class="al b"><strong>Traslado no alcanza</strong><span>El ${DAYS[a.d]} sales de ${a.sede} a las ${hh(a.e)} y tu siguiente clase empieza a las ${hh(b.s)} en ${b.sede}.</span></div>`)}
+  for(const cod of st.interest)out.push(`<div class="al g"><strong>Demanda registrada</strong><span>${esc(byCod[cod].name)}: la dirección de carrera sabrá que necesitas una sección.</span></div>`);
+  if(!ch.length)out.unshift('<div class="al g"><strong>Aún no eliges secciones</strong><span>Elige secciones a la izquierda y las alertas aparecerán aquí al instante.</span></div>');
+  else if(!out.some(x=>x.includes('al b')||x.includes('al w')))out.unshift('<div class="al g"><strong>Sin problemas</strong><span>Tu horario no tiene cruces, traslados imposibles ni varias sedes.</span></div>');
+  if(st.confirmed)out.unshift('<div class="al g"><strong>Matrícula simulada confirmada</strong><span>Las alertas avisan, no bloquean: quedan guardadas para que las revises.</span></div>');
+  $('alerts').innerHTML=out.join('');$('conf').disabled=!ch.length||st.confirmed;$('conf').textContent=st.confirmed?'Matrícula confirmada':'Confirmar matrícula'}
+function renderDem(){const rows=M.filter(c=>SEC[c.cod]&&SEC[c.cod].some(s=>s.vac===0)).map(c=>{const secs=SEC[c.cod];const n=BASE[c.cod]+(st.interest.has(c.cod)?1:0);const allFull=secs.every(s=>s.vac===0);
+  return {c,secs:secs.length,n,sug:allFull?(secs.length===1?'Abrir 2.ª sección':'Ampliar vacantes'):'Redistribuir vacantes'}}).sort((a,b)=>b.n-a.n).slice(0,8);
+  $('dem').innerHTML=rows.map(r=>`<tr><td>${esc(r.c.name)}${st.interest.has(r.c.cod)?' <span class="mute">(incluye tu registro)</span>':''}</td><td class="n">${r.secs}</td><td class="n">${r.n}</td><td>${r.sug}</td></tr>`).join('')}
+function render(){for(const cod of Object.keys(st.sel))if(!avail(byCod[cod]))delete st.sel[cod];renderMalla();renderCourses();renderTT();renderAlerts();renderDem()}
+$('ciclo').innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}.º ciclo</option>`).join('');
+$('ciclo').value='7';
+$('ciclo').addEventListener('change',e=>setCycle(+e.target.value));
+$('ing5').addEventListener('change',e=>{st.ing5=e.target.checked;render()});
+$('prac').addEventListener('change',e=>{st.prac=e.target.checked;render()});
+$('malla').addEventListener('click',e=>{const b=e.target.closest('button[data-cod]');if(!b)return;const cod=b.dataset.cod;st.ap.has(cod)?st.ap.delete(cod):st.ap.add(cod);st.confirmed=false;render()});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-sec]');if(b){const {cod,sec}=b.dataset;st.sel[cod]=(st.sel[cod]===sec&&!b.dataset.swap)?undefined:sec;if(!st.sel[cod])delete st.sel[cod];st.confirmed=false;render();return}
+  const i=e.target.closest('button[data-int]');if(i){st.interest.add(i.dataset.int);render()}});
+$('conf').addEventListener('click',()=>{st.confirmed=true;renderAlerts()});
+const ro=new ResizeObserver(()=>renderTT());ro.observe($('tt'));
+setCycle(7);
+for(const c of M.filter(avail)){const s=SEC[c.cod].find(x=>x.vac>0);if(s)st.sel[c.cod]=s.id}
+outer:for(const c of M.filter(avail))for(const s of SEC[c.cod]){if(s.vac>0&&s.id!==st.sel[c.cod]&&conflictsOf(s,c.cod).length){st.sel[c.cod]=s.id;break outer}}
+render();
+}
+</script>
+</body>
+</html>
